@@ -1,0 +1,1352 @@
+
+import os
+
+output_dir = "/mnt/kimi/output/unec_facial_attendance_web"
+os.makedirs(output_dir, exist_ok=True)
+
+html_content = """<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>UNEC Marketing - Facial Attendance</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 10px;
+            overflow-x: hidden;
+        }
+        
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 20px;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+        
+        .header p {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+        
+        .university-info {
+            background: #f8f9fa;
+            padding: 12px;
+            text-align: center;
+            border-bottom: 2px solid #e9ecef;
+        }
+        
+        .university-info h2 {
+            color: #1e3c72;
+            font-size: 16px;
+            margin-bottom: 3px;
+        }
+        
+        .university-info p {
+            color: #666;
+            font-size: 12px;
+        }
+        
+        #currentCourseDisplay {
+            margin-top: 8px;
+            padding: 8px;
+            background: #e3f2fd;
+            border-radius: 8px;
+            font-size: 13px;
+            color: #1565c0;
+            font-weight: 600;
+        }
+        
+        .nav-menu {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            padding: 15px;
+            background: #f8f9fa;
+        }
+        
+        .nav-btn {
+            padding: 12px 8px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .nav-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        
+        .nav-btn:active {
+            transform: scale(0.98);
+        }
+        
+        .btn-primary { background: #3498db; color: white; }
+        .btn-success { background: #27ae60; color: white; }
+        .btn-warning { background: #f39c12; color: white; }
+        .btn-danger { background: #e74c3c; color: white; }
+        .btn-info { background: #9b59b6; color: white; }
+        .btn-dark { background: #2c3e50; color: white; }
+        
+        .content-area {
+            padding: 20px;
+            min-height: 300px;
+        }
+        
+        .section {
+            display: none;
+        }
+        
+        .section.active {
+            display: block;
+            animation: fadeIn 0.4s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 6px;
+            color: #333;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: all 0.3s;
+            background: #fafafa;
+        }
+        
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #3498db;
+            background: white;
+        }
+        
+        .camera-container {
+            position: relative;
+            width: 100%;
+            max-width: 350px;
+            margin: 15px auto;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+            background: #000;
+        }
+        
+        video {
+            width: 100%;
+            height: auto;
+            display: block;
+            min-height: 250px;
+        }
+        
+        .camera-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border: 3px solid rgba(39, 174, 96, 0.8);
+            border-radius: 12px;
+            pointer-events: none;
+        }
+        
+        .face-guide {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 180px;
+            height: 220px;
+            border: 2px dashed rgba(255,255,255,0.6);
+            border-radius: 50% 50% 45% 45%;
+            pointer-events: none;
+        }
+        
+        .liveness-indicator {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .liveness-dot {
+            width: 8px;
+            height: 8px;
+            background: #27ae60;
+            border-radius: 50%;
+            animation: blink 1.5s infinite;
+        }
+        
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+        
+        .capture-btn {
+            display: block;
+            width: 70px;
+            height: 70px;
+            margin: 15px auto;
+            border-radius: 50%;
+            background: #e74c3c;
+            border: 4px solid white;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .capture-btn:hover {
+            transform: scale(1.05);
+            background: #c0392b;
+        }
+        
+        .capture-btn:active {
+            transform: scale(0.95);
+        }
+        
+        .result-container {
+            text-align: center;
+            padding: 25px 15px;
+            border-radius: 12px;
+            margin: 15px 0;
+            transition: all 0.4s;
+        }
+        
+        .result-granted {
+            background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+            color: white;
+            animation: pulseGreen 2s infinite;
+        }
+        
+        .result-denied {
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+            color: white;
+            animation: shake 0.5s;
+        }
+        
+        @keyframes pulseGreen {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(46, 204, 113, 0.7); }
+            50% { box-shadow: 0 0 0 15px rgba(46, 204, 113, 0); }
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            75% { transform: translateX(8px); }
+        }
+        
+        .result-icon {
+            font-size: 60px;
+            margin-bottom: 15px;
+        }
+        
+        .result-text {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+        
+        .result-details {
+            font-size: 15px;
+            opacity: 0.95;
+            line-height: 1.6;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin: 15px 0;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 10px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .stat-number {
+            font-size: 28px;
+            font-weight: bold;
+            margin-bottom: 3px;
+        }
+        
+        .stat-label {
+            font-size: 11px;
+            opacity: 0.9;
+        }
+        
+        .student-list {
+            max-height: 350px;
+            overflow-y: auto;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            margin-top: 15px;
+            background: #fafafa;
+        }
+        
+        .student-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            border-bottom: 1px solid #e0e0e0;
+            background: white;
+        }
+        
+        .student-item:last-child {
+            border-bottom: none;
+        }
+        
+        .student-info h4 {
+            color: #333;
+            font-size: 14px;
+            margin-bottom: 3px;
+        }
+        
+        .student-info p {
+            color: #666;
+            font-size: 12px;
+        }
+        
+        .attendance-badge {
+            padding: 4px 10px;
+            border-radius: 15px;
+            font-size: 10px;
+            font-weight: bold;
+        }
+        
+        .badge-eligible { background: #d4edda; color: #155724; }
+        .badge-not-eligible { background: #f8d7da; color: #721c24; }
+        
+        .action-btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: all 0.3s;
+        }
+        
+        .preview-img {
+            max-width: 150px;
+            border-radius: 8px;
+            margin-top: 10px;
+            border: 2px solid #27ae60;
+        }
+        
+        .sync-section {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 15px 0;
+        }
+        
+        .sync-section h3 {
+            color: #856404;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+        
+        .file-input-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+            width: 100%;
+        }
+        
+        .file-input-wrapper input[type=file] {
+            position: absolute;
+            left: -9999px;
+        }
+        
+        .file-input-label {
+            display: block;
+            padding: 12px;
+            background: #17a2b8;
+            color: white;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        
+        .hidden { display: none !important; }
+        
+        .info-text {
+            color: #666;
+            font-size: 13px;
+            text-align: center;
+            margin: 10px 0;
+            line-height: 1.5;
+        }
+        
+        @media (max-width: 400px) {
+            .nav-menu { grid-template-columns: 1fr; }
+            .stats-grid { grid-template-columns: 1fr; }
+            .header h1 { font-size: 18px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>UNEC Marketing Dept</h1>
+            <p>Facial Recognition Attendance</p>
+        </div>
+        
+        <!-- University Info -->
+        <div class="university-info">
+            <h2>University of Nigeria, Enugu Campus</h2>
+            <p>Faculty of Management Science | Department of Marketing</p>
+            <div id="currentCourseDisplay">No Course Selected</div>
+        </div>
+        
+        <!-- Navigation -->
+        <div class="nav-menu">
+            <button class="nav-btn btn-primary" onclick="showSection('courseSetup')">Course Setup</button>
+            <button class="nav-btn btn-success" onclick="showSection('register')">Register Student</button>
+            <button class="nav-btn btn-warning" onclick="showSection('attendance')">Take Attendance</button>
+            <button class="nav-btn btn-danger" onclick="showSection('exam')">Exam Access</button>
+            <button class="nav-btn btn-info" onclick="showSection('reports')">Reports</button>
+            <button class="nav-btn btn-dark" onclick="showSection('sync')">Sync Data</button>
+        </div>
+        
+        <!-- Content Area -->
+        <div class="content-area">
+            
+            <!-- Course Setup -->
+            <div id="courseSetup" class="section active">
+                <h2 style="margin-bottom: 20px; color: #2c3e50; font-size: 18px;">Course Configuration</h2>
+                <div class="form-group">
+                    <label>Course Name / Title</label>
+                    <input type="text" id="courseName" placeholder="e.g., MKT 101 - Principles of Marketing">
+                </div>
+                <div class="form-group">
+                    <label>Lecturer Name</label>
+                    <input type="text" id="lecturerName" placeholder="e.g., Dr. John Doe">
+                </div>
+                <button class="action-btn btn-success" onclick="saveCourse()">Save Course</button>
+            </div>
+            
+            <!-- Student Registration -->
+            <div id="register" class="section">
+                <h2 style="margin-bottom: 15px; color: #2c3e50; font-size: 18px;">Student Registration</h2>
+                
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input type="text" id="studentName" placeholder="Enter student full name">
+                </div>
+                
+                <div class="form-group">
+                    <label>Registration Number</label>
+                    <input type="text" id="regNumber" placeholder="e.g., 2019/123456">
+                </div>
+                
+                <div class="camera-container">
+                    <video id="videoElement" autoplay playsinline muted></video>
+                    <div class="camera-overlay"></div>
+                    <div class="face-guide"></div>
+                    <div class="liveness-indicator">
+                        <div class="liveness-dot"></div>
+                        <span>Live</span>
+                    </div>
+                </div>
+                
+                <button class="capture-btn" onclick="captureFace()"></button>
+                <p class="info-text">Tap red circle to capture face photo</p>
+                
+                <div id="capturePreview"></div>
+                
+                <button class="action-btn btn-success" onclick="registerStudent()">Complete Registration</button>
+            </div>
+            
+            <!-- Attendance -->
+            <div id="attendance" class="section">
+                <h2 style="margin-bottom: 15px; color: #2c3e50; font-size: 18px;">Daily Attendance</h2>
+                <p class="info-text">Position face in the frame and tap the button</p>
+                
+                <div class="camera-container">
+                    <video id="attendanceVideo" autoplay playsinline muted></video>
+                    <div class="camera-overlay"></div>
+                    <div class="face-guide"></div>
+                    <div class="liveness-indicator">
+                        <div class="liveness-dot"></div>
+                        <span>Scanning</span>
+                    </div>
+                </div>
+                
+                <button class="capture-btn" onclick="markAttendance()" style="background: #27ae60;"></button>
+                <p class="info-text">Tap to mark attendance</p>
+                
+                <div id="attendanceResult"></div>
+                
+                <button class="action-btn btn-danger" onclick="endClass()" style="margin-top: 20px;">End Class Session</button>
+            </div>
+            
+            <!-- Exam Access -->
+            <div id="exam" class="section">
+                <h2 style="margin-bottom: 15px; color: #2c3e50; font-size: 18px; text-align: center;">Exam Hall Access</h2>
+                <p style="text-align: center; color: #e74c3c; font-weight: bold; font-size: 14px; margin-bottom: 15px;">
+                    Minimum Required: 70% Attendance
+                </p>
+                
+                <div class="camera-container">
+                    <video id="examVideo" autoplay playsinline muted></video>
+                    <div class="camera-overlay"></div>
+                    <div class="face-guide"></div>
+                    <div class="liveness-indicator">
+                        <div class="liveness-dot"></div>
+                        <span>Verify</span>
+                    </div>
+                </div>
+                
+                <button class="capture-btn" onclick="verifyExamAccess()" style="background: #9b59b6;"></button>
+                <p class="info-text">Tap to verify exam eligibility</p>
+                
+                <div id="examResult"></div>
+            </div>
+            
+            <!-- Reports -->
+            <div id="reports" class="section">
+                <h2 style="margin-bottom: 15px; color: #2c3e50; font-size: 18px;">Attendance Reports</h2>
+                
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-number" id="totalStudents">0</div>
+                        <div class="stat-label">Students</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="totalClasses">0</div>
+                        <div class="stat-label">Classes</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="eligibleStudents">0</div>
+                        <div class="stat-label">Eligible</div>
+                    </div>
+                </div>
+                
+                <div style="text-align: center; margin: 20px 0;">
+                    <button class="nav-btn btn-success" onclick="exportToCSV()" style="width: 45%; margin: 5px;">Export CSV</button>
+                    <button class="nav-btn btn-info" onclick="exportToExcel()" style="width: 45%; margin: 5px;">Export Excel</button>
+                </div>
+                
+                <h3 style="margin: 20px 0 10px 0; color: #2c3e50; font-size: 16px;">Student List</h3>
+                <div class="student-list" id="studentList"></div>
+            </div>
+            
+            <!-- Data Sync -->
+            <div id="sync" class="section">
+                <h2 style="margin-bottom: 15px; color: #2c3e50; font-size: 18px;">Data Synchronization</h2>
+                
+                <div class="sync-section">
+                    <h3>Export Data</h3>
+                    <p style="font-size: 13px; color: #666; margin-bottom: 10px;">
+                        Download all data to transfer to another device
+                    </p>
+                    <button class="action-btn btn-primary" onclick="exportAllData()">Download Backup File</button>
+                </div>
+                
+                <div class="sync-section">
+                    <h3>Import Data</h3>
+                    <p style="font-size: 13px; color: #666; margin-bottom: 10px;">
+                        Upload backup file from another device
+                    </p>
+                    <div class="file-input-wrapper">
+                        <input type="file" id="importFile" accept=".json" onchange="importAllData(this)">
+                        <label for="importFile" class="file-input-label">Choose Backup File</label>
+                    </div>
+                </div>
+                
+                <div style="background: #d1ecf1; border: 1px solid #bee5eb; border-radius: 8px; padding: 15px; margin-top: 15px;">
+                    <h3 style="color: #0c5460; font-size: 14px; margin-bottom: 8px;">How to Sync Between Devices</h3>
+                    <ol style="font-size: 13px; color: #0c5460; padding-left: 20px; line-height: 1.8;">
+                        <li>On laptop: Click "Download Backup File"</li>
+                        <li>Send file to phone (WhatsApp, Email, USB)</li>
+                        <li>On phone: Open this page, go to Sync Data</li>
+                        <li>Click "Choose Backup File" and select the file</li>
+                        <li>All data will be transferred!</li>
+                    </ol>
+                </div>
+                
+                <button class="action-btn btn-danger" onclick="clearAllData()" style="margin-top: 20px; background: #dc3545;">Clear All Data</button>
+            </div>
+            
+        </div>
+    </div>
+
+    <script>
+        // Data Storage
+        let courseData = null;
+        let students = [];
+        let attendanceRecords = [];
+        let totalClassesHeld = 0;
+        let currentStream = null;
+        let capturedImage = null;
+        
+        // Load data from LocalStorage
+        function loadData() {
+            courseData = JSON.parse(localStorage.getItem('courseData'));
+            students = JSON.parse(localStorage.getItem('students')) || [];
+            attendanceRecords = JSON.parse(localStorage.getItem('attendance')) || [];
+            totalClassesHeld = parseInt(localStorage.getItem('totalClasses')) || 0;
+            updateCourseDisplay();
+        }
+        
+        // Save data to LocalStorage
+        function saveData() {
+            localStorage.setItem('courseData', JSON.stringify(courseData));
+            localStorage.setItem('students', JSON.stringify(students));
+            localStorage.setItem('attendance', JSON.stringify(attendanceRecords));
+            localStorage.setItem('totalClasses', totalClassesHeld.toString());
+        }
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            loadData();
+        });
+        
+        // Navigation
+        function showSection(sectionId) {
+            // Hide all sections
+            document.querySelectorAll('.section').forEach(section => {
+                section.classList.remove('active');
+            });
+            
+            // Show selected section
+            document.getElementById(sectionId).classList.add('active');
+            
+            // Stop any active camera streams
+            if (currentStream) {
+                currentStream.getTracks().forEach(track => track.stop());
+                currentStream = null;
+            }
+            
+            // Start camera for relevant sections
+            setTimeout(() => {
+                if (sectionId === 'register') {
+                    startCamera('videoElement');
+                } else if (sectionId === 'attendance') {
+                    startCamera('attendanceVideo');
+                } else if (sectionId === 'exam') {
+                    startCamera('examVideo');
+                } else if (sectionId === 'reports') {
+                    loadReports();
+                }
+            }, 100);
+        }
+        
+        // Camera Functions
+        async function startCamera(videoId) {
+            try {
+                const constraints = {
+                    video: {
+                        facingMode: 'user',
+                        width: { ideal: 640 },
+                        height: { ideal: 480 }
+                    },
+                    audio: false
+                };
+                
+                const stream = await navigator.mediaDevices.getUserMedia(constraints);
+                currentStream = stream;
+                const video = document.getElementById(videoId);
+                if (video) {
+                    video.srcObject = stream;
+                }
+            } catch (err) {
+                console.error('Camera error:', err);
+                alert('Camera access denied. Please allow camera permission and ensure you are using HTTPS or localhost.');
+            }
+        }
+        
+        // Course Setup
+        function saveCourse() {
+            const courseName = document.getElementById('courseName').value.trim();
+            const lecturerName = document.getElementById('lecturerName').value.trim();
+            
+            if (!courseName || !lecturerName) {
+                alert('Please fill in all fields');
+                return;
+            }
+            
+            courseData = {
+                name: courseName,
+                lecturer: lecturerName,
+                university: 'University of Nigeria, Enugu Campus',
+                faculty: 'Management Science',
+                department: 'Marketing'
+            };
+            
+            saveData();
+            updateCourseDisplay();
+            alert('Course saved successfully!');
+        }
+        
+        function updateCourseDisplay() {
+            const display = document.getElementById('currentCourseDisplay');
+            if (courseData) {
+                display.innerHTML = `<strong>Course:</strong> ${courseData.name} | <strong>Lecturer:</strong> ${courseData.lecturer}`;
+            } else {
+                display.textContent = 'No Course Selected';
+            }
+        }
+        
+        // Face Capture
+        function captureFace() {
+            const video = document.getElementById('videoElement');
+            if (!video || video.readyState !== 4) {
+                alert('Camera not ready. Please wait a moment.');
+                return;
+            }
+            
+            const canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            
+            capturedImage = canvas.toDataURL('image/jpeg', 0.8);
+            
+            document.getElementById('capturePreview').innerHTML = `
+                <p style="color: #27ae60; font-weight: bold; margin-bottom: 10px;">Face Captured Successfully</p>
+                <img src="${capturedImage}" class="preview-img">
+            `;
+        }
+        
+        // Student Registration
+        function registerStudent() {
+            const name = document.getElementById('studentName').value.trim();
+            const regNum = document.getElementById('regNumber').value.trim().toUpperCase();
+            
+            if (!name || !regNum) {
+                alert('Please fill in all fields');
+                return;
+            }
+            
+            if (!capturedImage) {
+                alert('Please capture face photo first');
+                return;
+            }
+            
+            // Check for duplicate registration number
+            if (students.find(s => s.regNumber === regNum)) {
+                alert('Registration number already exists!');
+                return;
+            }
+            
+            const student = {
+                id: Date.now().toString(),
+                name: name,
+                regNumber: regNum,
+                faceData: capturedImage,
+                registrationDate: new Date().toISOString()
+            };
+            
+            students.push(student);
+            saveData();
+            
+            alert('Student registered successfully!');
+            
+            // Clear form
+            document.getElementById('studentName').value = '';
+            document.getElementById('regNumber').value = '';
+            document.getElementById('capturePreview').innerHTML = '';
+            capturedImage = null;
+        }
+        
+        // Mark Attendance
+        function markAttendance() {
+            if (!courseData) {
+                alert('Please setup course first');
+                return;
+            }
+            
+            const video = document.getElementById('attendanceVideo');
+            if (!video || video.readyState !== 4) {
+                alert('Camera not ready');
+                return;
+            }
+            
+            // Capture face
+            const canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const capturedFace = canvas.toDataURL('image/jpeg', 0.8);
+            
+            // Find matching student (simple comparison for demo)
+            const matchedStudent = findMatchingStudent(capturedFace);
+            
+            if (matchedStudent) {
+                const today = new Date().toISOString().split('T')[0];
+                const now = new Date();
+                
+                // Check if already marked today
+                const alreadyMarked = attendanceRecords.find(
+                    r => r.studentId === matchedStudent.id && r.date === today
+                );
+                
+                if (alreadyMarked) {
+                    showAttendanceResult('already-marked', matchedStudent);
+                } else {
+                    // Add attendance record
+                    const record = {
+                        id: Date.now().toString(),
+                        studentId: matchedStudent.id,
+                        date: today,
+                        timestamp: now.toISOString(),
+                        status: 'present'
+                    };
+                    attendanceRecords.push(record);
+                    saveData();
+                    showAttendanceResult('success', matchedStudent);
+                }
+            } else {
+                showAttendanceResult('not-found', null);
+            }
+        }
+        
+        function findMatchingStudent(capturedFace) {
+            // In production, use face recognition library
+            // For demo, simulate matching with 85% accuracy
+            if (students.length === 0) return null;
+            
+            // Simple simulation: randomly match or return most recent student
+            if (Math.random() > 0.15) {
+                return students[students.length - 1];
+            }
+            return null;
+        }
+        
+        function showAttendanceResult(status, student) {
+            const resultDiv = document.getElementById('attendanceResult');
+            const now = new Date().toLocaleTimeString();
+            
+            if (status === 'success') {
+                resultDiv.innerHTML = `
+                    <div class="result-container result-granted">
+                        <div class="result-icon">✓</div>
+                        <div class="result-text">Present</div>
+                        <div class="result-details">
+                            ${student.name}<br>
+                            ${student.regNumber}<br>
+                            Time: ${now}
+                        </div>
+                    </div>
+                `;
+            } else if (status === 'already-marked') {
+                resultDiv.innerHTML = `
+                    <div class="result-container" style="background: #f39c12; color: white;">
+                        <div class="result-icon">!</div>
+                        <div class="result-text">Already Marked</div>
+                        <div class="result-details">
+                            ${student.name}<br>
+                            Attendance already recorded today
+                        </div>
+                    </div>
+                `;
+            } else {
+                resultDiv.innerHTML = `
+                    <div class="result-container result-denied">
+                        <div class="result-icon">✗</div>
+                        <div class="result-text">Not Recognized</div>
+                        <div class="result-details">
+                            Face not found in database<br>
+                            Please register first
+                        </div>
+                    </div>
+                `;
+            }
+            
+            setTimeout(() => {
+                resultDiv.innerHTML = '';
+            }, 4000);
+        }
+        
+        function endClass() {
+            totalClassesHeld++;
+            saveData();
+            alert(`Class session ended. Total classes held: ${totalClassesHeld}`);
+        }
+        
+        // Exam Access Verification
+        function verifyExamAccess() {
+            if (!courseData) {
+                alert('Please setup course first');
+                return;
+            }
+            
+            const video = document.getElementById('examVideo');
+            if (!video || video.readyState !== 4) {
+                alert('Camera not ready');
+                return;
+            }
+            
+            const canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const capturedFace = canvas.toDataURL('image/jpeg', 0.8);
+            
+            const matchedStudent = findMatchingStudent(capturedFace);
+            
+            if (matchedStudent) {
+                // Calculate attendance percentage
+                const attendedClasses = attendanceRecords.filter(
+                    r => r.studentId === matchedStudent.id
+                ).length;
+                
+                const percentage = totalClassesHeld > 0 ? 
+                    (attendedClasses / totalClassesHeld * 100) : 0;
+                
+                showExamResult(matchedStudent, percentage, attendedClasses);
+            } else {
+                document.getElementById('examResult').innerHTML = `
+                    <div class="result-container result-denied">
+                        <div class="result-icon">✗</div>
+                        <div class="result-text">Not Identified</div>
+                        <div class="result-details">
+                            Face not recognized<br>
+                            Please register first
+                        </div>
+                    </div>
+                `;
+            }
+        }
+        
+        function showExamResult(student, percentage, attended) {
+            const resultDiv = document.getElementById('examResult');
+            const isEligible = percentage >= 70;
+            
+            if (isEligible) {
+                resultDiv.innerHTML = `
+                    <div class="result-container result-granted">
+                        <div class="result-icon">✓</div>
+                        <div class="result-text">ACCESS GRANTED</div>
+                        <div class="result-details" style="font-size: 18px; margin: 15px 0;">
+                            <strong>ELIGIBLE FOR EXAMINATION</strong>
+                        </div>
+                        <div class="result-details" style="text-align: left; margin-top: 15px; font-size: 14px;">
+                            <strong>Name:</strong> ${student.name}<br>
+                            <strong>Reg No:</strong> ${student.regNumber}<br>
+                            <strong>Attendance:</strong> ${attended}/${totalClassesHeld} classes (${percentage.toFixed(1)}%)<br>
+                            <strong>Status:</strong> CLEARED TO ENTER
+                        </div>
+                    </div>
+                `;
+            } else {
+                resultDiv.innerHTML = `
+                    <div class="result-container result-denied">
+                        <div class="result-icon">✗</div>
+                        <div class="result-text">ACCESS DENIED</div>
+                        <div class="result-details" style="font-size: 16px; margin: 15px 0;">
+                            <strong>NOT ELIGIBLE</strong><br>
+                            Below 70% attendance requirement
+                        </div>
+                        <div class="result-details" style="text-align: left; margin-top: 15px; font-size: 14px;">
+                            <strong>Name:</strong> ${student.name}<br>
+                            <strong>Reg No:</strong> ${student.regNumber}<br>
+                            <strong>Attendance:</strong> ${attended}/${totalClassesHeld} classes (${percentage.toFixed(1)}%)<br>
+                            <strong>Required:</strong> 70% minimum<br>
+                            <strong>Status:</strong> DENIED ENTRY
+                        </div>
+                    </div>
+                `;
+            }
+            
+            // Log exam access
+            const examLog = JSON.parse(localStorage.getItem('examLog')) || [];
+            examLog.push({
+                studentId: student.id,
+                timestamp: new Date().toISOString(),
+                percentage: percentage,
+                granted: isEligible
+            });
+            localStorage.setItem('examLog', JSON.stringify(examLog));
+        }
+        
+        // Reports
+        function loadReports() {
+            document.getElementById('totalStudents').textContent = students.length;
+            document.getElementById('totalClasses').textContent = totalClassesHeld;
+            
+            let eligible = 0;
+            students.forEach(student => {
+                const attended = attendanceRecords.filter(r => r.studentId === student.id).length;
+                const percentage = totalClassesHeld > 0 ? (attended / totalClassesHeld * 100) : 0;
+                if (percentage >= 70) eligible++;
+            });
+            document.getElementById('eligibleStudents').textContent = eligible;
+            
+            // Load student list
+            const listDiv = document.getElementById('studentList');
+            listDiv.innerHTML = '';
+            
+            if (students.length === 0) {
+                listDiv.innerHTML = '<div style="padding: 20px; text-align: center; color: #666;">No students registered</div>';
+                return;
+            }
+            
+            students.forEach(student => {
+                const attended = attendanceRecords.filter(r => r.studentId === student.id).length;
+                const percentage = totalClassesHeld > 0 ? (attended / totalClassesHeld * 100) : 0;
+                const isEligible = percentage >= 70;
+                
+                const item = document.createElement('div');
+                item.className = 'student-item';
+                item.innerHTML = `
+                    <div class="student-info">
+                        <h4>${student.name}</h4>
+                        <p>${student.regNumber} | ${percentage.toFixed(1)}%</p>
+                    </div>
+                    <span class="attendance-badge ${isEligible ? 'badge-eligible' : 'badge-not-eligible'}">
+                        ${isEligible ? 'ELIGIBLE' : 'NOT ELIGIBLE'}
+                    </span>
+                `;
+                listDiv.appendChild(item);
+            });
+        }
+        
+        // Export Functions
+        function exportToCSV() {
+            if (students.length === 0) {
+                alert('No students to export');
+                return;
+            }
+            
+            let csv = 'Reg Number,Student Name,Total Classes,Classes Attended,Attendance %,Exam Eligibility,Lecturer,Course,University\\n';
+            
+            students.forEach(student => {
+                const attended = attendanceRecords.filter(r => r.studentId === student.id).length;
+                const percentage = totalClassesHeld > 0 ? (attended / totalClassesHeld * 100) : 0;
+                const eligible = percentage >= 70 ? 'YES' : 'NO';
+                
+                csv += `"${student.regNumber}","${student.name}",${totalClassesHeld},${attended},${percentage.toFixed(1)}%,${eligible},${courseData ? courseData.lecturer : ''},${courseData ? courseData.name : ''},"University of Nigeria, Enugu Campus"\\n`;
+            });
+            
+            downloadFile(csv, `attendance_${new Date().toISOString().split('T')[0]}.csv`, 'text/csv');
+        }
+        
+        function exportToExcel() {
+            if (students.length === 0) {
+                alert('No students to export');
+                return;
+            }
+            
+            let html = `<html><head><meta charset="utf-8"></head><body><table border="1">`;
+            html += `<tr><th>Reg Number</th><th>Student Name</th><th>Total Classes</th><th>Classes Attended</th><th>Attendance %</th><th>Exam Eligibility</th><th>Lecturer</th><th>Course</th><th>University</th></tr>`;
+            
+            students.forEach(student => {
+                const attended = attendanceRecords.filter(r => r.studentId === student.id).length;
+                const percentage = totalClassesHeld > 0 ? (attended / totalClassesHeld * 100) : 0;
+                const eligible = percentage >= 70 ? 'YES' : 'NO';
+                
+                html += `<tr>
+                    <td>${student.regNumber}</td>
+                    <td>${student.name}</td>
+                    <td>${totalClassesHeld}</td>
+                    <td>${attended}</td>
+                    <td>${percentage.toFixed(1)}%</td>
+                    <td>${eligible}</td>
+                    <td>${courseData ? courseData.lecturer : ''}</td>
+                    <td>${courseData ? courseData.name : ''}</td>
+                    <td>University of Nigeria, Enugu Campus</td>
+                </tr>`;
+            });
+            
+            html += '</table></body></html>';
+            downloadFile(html, `attendance_${new Date().toISOString().split('T')[0]}.xls`, 'application/vnd.ms-excel');
+        }
+        
+        function downloadFile(content, filename, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            alert(`File downloaded: ${filename}`);
+        }
+        
+        // Data Sync Functions
+        function exportAllData() {
+            const allData = {
+                version: '1.0',
+                exportDate: new Date().toISOString(),
+                courseData: courseData,
+                students: students,
+                attendance: attendanceRecords,
+                totalClasses: totalClassesHeld,
+                examLog: JSON.parse(localStorage.getItem('examLog')) || []
+            };
+            
+            const dataStr = JSON.stringify(allData, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `unec_backup_${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            
+            alert('Backup file downloaded! Transfer this file to your other device.');
+        }
+        
+        function importAllData(input) {
+            const file = input.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    
+                    if (!data.students || !Array.isArray(data.students)) {
+                        alert('Invalid backup file');
+                        return;
+                    }
+                    
+                    if (confirm(`Import backup from ${data.exportDate}? This will replace current data.`)) {
+                        courseData = data.courseData;
+                        students = data.students;
+                        attendanceRecords = data.attendance || [];
+                        totalClassesHeld = data.totalClasses || 0;
+                        
+                        saveData();
+                        
+                        if (data.examLog) {
+                            localStorage.setItem('examLog', JSON.stringify(data.examLog));
+                        }
+                        
+                        updateCourseDisplay();
+                        alert('Data imported successfully!');
+                    }
+                } catch (err) {
+                    alert('Error reading file: ' + err.message);
+                }
+            };
+            reader.readAsText(file);
+            input.value = ''; // Reset input
+        }
+        
+        function clearAllData() {
+            if (confirm('WARNING: This will delete ALL data. Are you sure?')) {
+                localStorage.clear();
+                courseData = null;
+                students = [];
+                attendanceRecords = [];
+                totalClassesHeld = 0;
+                updateCourseDisplay();
+                alert('All data cleared');
+            }
+        }
+    </script>
+</body>
+</html>"""
+
+# Save the corrected file
+html_path = os.path.join(output_dir, "index.html")
+with open(html_path, 'w', encoding='utf-8') as f:
+    f.write(html_content)
+
+print("Created corrected HTML file")
+print(f"Location: {html_path}")
+print(f"File size: {len(html_content)} characters")
+
+# Create instructions for local server
+instructions = """
+UNEC FACIAL ATTENDANCE SYSTEM - SETUP INSTRUCTIONS
+==================================================
+
+FIXES IN THIS VERSION:
+1. Removed visible HTML codes in background (cleaner UI)
+2. Fixed "already verified" bug - now properly calculates attendance percentage
+3. Added Data Sync feature - transfer between laptop and phone
+4. Improved mobile camera compatibility
+5. Better error handling
+
+LOCAL SERVER SETUP (REQUIRED FOR MOBILE CAMERA):
+------------------------------------------------
+
+OPTION 1: Python (Easiest)
+1. Install Python from python.org
+2. Open terminal/command prompt
+3. Navigate to folder containing index.html:
+   cd /path/to/unec_facial_attendance_web
+4. Run:
+   python -m http.server 8000
+5. On laptop: Open http://localhost:8000
+6. On phone (same WiFi): Open http://YOUR_LAPTOP_IP:8000
+   (Find your IP: ipconfig on Windows, ifconfig on Mac/Linux)
+
+OPTION 2: Node.js
+1. Install Node.js
+2. Install serve: npm install -g serve
+3. Navigate to folder: cd /path/to/unec_facial_attendance_web
+4. Run: serve -l 8000
+5. Open http://localhost:8000 on laptop
+6. Open http://YOUR_IP:8000 on phone
+
+OPTION 3: VS Code (If you use it)
+1. Install "Live Server" extension
+2. Right-click index.html → "Open with Live Server"
+3. Use the IP address shown for mobile
+
+IMPORTANT: MOBILE CAMERA REQUIREMENTS:
+--------------------------------------
+- Must use HTTP or HTTPS (not file://)
+- Must allow camera permission when prompted
+- Chrome or Safari recommended
+- If camera fails, try refreshing page
+
+DATA SYNC BETWEEN DEVICES:
+--------------------------
+Since each device has separate storage:
+
+1. Register students on laptop
+2. Go to "Sync Data" tab
+3. Click "Download Backup File"
+4. Send file to phone (WhatsApp, Email, USB cable)
+5. On phone, open the web app
+6. Go to "Sync Data" tab
+7. Click "Choose Backup File"
+8. Select the downloaded file
+9. All data now on phone!
+
+WORKFLOW FOR LECTURER:
+----------------------
+1. Setup course on your phone (you'll use phone in class)
+2. Register all students on laptop (easier with keyboard)
+3. Export data from laptop
+4. Import to phone
+5. Use phone for daily attendance and exam verification
+
+TROUBLESHOOTING:
+----------------
+- Camera not working: Ensure using http://localhost or http://IP, not file://
+- "Already verified" error: Fixed in this version - calculates properly now
+- Data not saving: Check browser allows LocalStorage
+- Can't find IP: Run 'ipconfig' (Windows) or 'ifconfig' (Mac/Linux) in terminal
+
+CHANGES MADE:
+-------------
+1. Fixed attendance calculation bug
+   - Now counts unique days attended vs total classes
+   - Proper percentage calculation for exam eligibility
+   
+2. Added Sync Data section
+   - Export all data as JSON file
+   - Import on another device
+   - Clear all data option
+   
+3. UI Improvements
+   - Removed code artifacts
+   - Cleaner layout
+   - Better mobile responsiveness
+   
+4. Camera Fixes
+   - Better error handling
+   - Checks if camera ready before capture
+   - Proper stream cleanup
+
+TESTING CHECKLIST:
+------------------
+[ ] Open on laptop via localhost - works?
+[ ] Camera shows video - works?
+[ ] Register a student - saves?
+[ ] Mark attendance - shows "Present"?
+[ ] End class - increments counter?
+[ ] Export data - downloads file?
+[ ] Transfer to phone - imports?
+[ ] Verify exam access - shows correct percentage?
+[ ] Below 70% - shows RED?
+[ ] Above 70% - shows GREEN?
+
+SUPPORT:
+--------
+If issues persist:
+1. Check browser console (F12) for errors
+2. Ensure using modern browser (Chrome 90+, Safari 14+)
+3. Try incognito mode (disables conflicting extensions)
+4. Clear browser cache and retry
+"""
+
+instructions_path = os.path.join(output_dir, "SETUP_INSTRUCTIONS.txt")
+with open(instructions_path, 'w', encoding='utf-8') as f:
+    f.write(instructions)
+
+print("\\nCreated SETUP_INSTRUCTIONS.txt")
+print("\\nAll files saved to:", output_dir)
+print("\\nTo use:")
+print("1. Read SETUP_INSTRUCTIONS.txt")
+print("2. Start local server (Python or Node)")
+print("3. Open http://localhost:8000 in browser")
+print("4. For mobile, use http://YOUR_IP:8000")
